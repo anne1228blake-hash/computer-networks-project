@@ -1,2 +1,23 @@
--- A：待设计房间、成员、卡片、评论、投票、操作记录与 AI 确认结果表。
--- 业务变更、操作结果及 room_version 须在同一事务内提交。
+CREATE TABLE IF NOT EXISTS rooms (
+ id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, title TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS members (
+ id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id), name TEXT NOT NULL, token TEXT UNIQUE NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cards (
+ id TEXT PRIMARY KEY, room TEXT NOT NULL REFERENCES rooms(id), author TEXT NOT NULL, text TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS comments (
+ id TEXT PRIMARY KEY, card TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE, author TEXT NOT NULL, text TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS votes (
+ card TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE, member TEXT NOT NULL, PRIMARY KEY(card, member)
+);
+CREATE TABLE IF NOT EXISTS operations (
+ room TEXT NOT NULL, member TEXT NOT NULL, id TEXT NOT NULL, request TEXT NOT NULL, version INTEGER NOT NULL,
+ PRIMARY KEY(room, member, id)
+);
+
+CREATE INDEX IF NOT EXISTS members_by_room ON members(room);
+CREATE INDEX IF NOT EXISTS cards_by_room ON cards(room);
+CREATE INDEX IF NOT EXISTS comments_by_card ON comments(card);
