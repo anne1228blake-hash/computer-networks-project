@@ -1,2 +1,500 @@
-<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>多人协作与网络异常恢复平台</title><link rel="stylesheet" href="css/style.css"></head><body><main><h1>多人协作与网络异常恢复平台</h1><p>项目初始化骨架：房间、协作、网络实验室与 AI 流程待开发。</p></main></body></html>
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamSync - 多人协作与网络恢复平台</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* 评论编辑区：卡片选择独占一行，评论输入框保持足够宽高。 */
+        .comments-area .comment-composer {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: stretch;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .comments-area #commentCardId {
+            grid-column: 1 / -1;
+            width: 100%;
+            min-width: 0;
+            min-height: 48px;
+            box-sizing: border-box;
+        }
+        .comments-area #commentInput {
+            width: 100%;
+            min-width: 0;
+            min-height: 112px;
+            padding: 12px 14px;
+            box-sizing: border-box;
+            resize: vertical;
+            line-height: 1.6;
+            font: inherit;
+        }
+        .comments-area #submitCommentBtn {
+            min-width: 84px;
+            min-height: 48px;
+            align-self: end;
+        }
+        @media (max-width: 640px) {
+            .comments-area .comment-composer {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .comments-area #commentCardId,
+            .comments-area #commentInput,
+            .comments-area #submitCommentBtn {
+                grid-column: 1;
+                width: 100%;
+            }
+        }
+    </style>
+
+    <script src="js/room.js" defer></script>
+    <script src="js/collaboration.js" defer></script>
+    <script src="js/network_panel.js" defer></script>
+    <script src="js/ai.js" defer></script>
+    <script src="js/export.js" defer></script>
+</head>
+
+<body>
+<div class="app-container">
+
+    <!-- 顶部标题 -->
+    <header class="header">
+        <div>
+            <h1>TeamSync</h1>
+            <p>AI Collaboration & Network Recovery</p>
+        </div>
+
+        <div class="connection-status">
+            <span class="status-dot"></span>
+            未连接
+        </div>
+    </header>
+
+    <!-- 顶部导航栏 -->
+    <nav class="navigation">
+        <button class="nav-item active" data-page="collaboration">
+            <span>♧</span>
+            协作房间
+        </button>
+
+        <button class="nav-item" data-page="network">
+            <span>▣</span>
+            网络实验室
+        </button>
+
+        <button class="nav-item" data-page="ai-summary">
+            <span>✧</span>
+            AI 总结
+        </button>
+
+        <button class="nav-item" data-page="export">
+            <span>⇩</span>
+            成果导出
+        </button>
+    </nav>
+
+    <main>
+
+        <!-- =========================
+             页面一：协作房间
+        ========================== -->
+        <section id="collaboration" class="page-view active">
+
+            <div class="section-title">
+                <h2>协作房间</h2>
+                <span class="section-tag">实时协作</span>
+            </div>
+
+            <!-- 房间信息 -->
+            <div class="room-toolbar">
+                <div class="room-info">
+                    <span>房间名称：尚未加入</span>
+                    <span>房间码：—</span>
+                </div>
+
+                <div class="room-actions">
+                    <input id="memberName" type="text" maxlength="24" placeholder="成员昵称" value="成员 C">
+                    <button class="btn btn-primary" id="createRoomBtn">
+                        创建房间
+                    </button>
+
+                    <input type="text" id="roomCode"
+                           placeholder="加入时输入房间码" maxlength="32" autocomplete="off">
+
+                    <button class="btn btn-outline" id="joinRoomBtn">
+                        加入房间
+                    </button>
+                </div>
+            </div>
+
+            <p id="roomModeHint" class="hint" role="status">创建房间由服务器生成房间码；加入时输入已有房间码。</p>
+            <!-- 成员列表 -->
+            <div class="member-header">
+                <h3>成员（0）</h3>
+                <span class="online-text">● 0 人在线</span>
+            </div>
+
+            <div class="member-list">
+            </div>
+
+            <!-- 创意卡片 -->
+            <div class="subsection-header">
+                <h3>创意卡片</h3>
+                <button class="btn btn-primary" id="addCardBtn">
+                    + 新建卡片
+                </button>
+            </div>
+
+            <div class="card-grid" id="cardList">
+            </div>
+
+            <!-- 发布卡片 -->
+            <div class="input-row">
+                <input type="text" id="cardInput" maxlength="500"
+                       placeholder="输入新的创意或讨论内容">
+
+                <button class="btn btn-primary" id="submitCardBtn">
+                    发布
+                </button>
+            </div>
+
+            <!-- 评论区 -->
+            <div class="comments-area">
+                <h3>讨论评论</h3>
+
+                <div id="commentList" class="comment-list"></div>
+
+                <div class="comment-composer">
+                    <select id="commentCardId" aria-label="评论对应卡片">
+                        <option value="">请选择评论对应的卡片</option>
+                    </select>
+                    <textarea id="commentInput" maxlength="500" rows="4"
+                              placeholder="输入评论内容（最多 500 字，Ctrl + Enter 发送）"></textarea>
+                    <button class="btn btn-outline" id="submitCommentBtn" type="button">
+                        发送
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             页面二：网络实验室
+        ========================== -->
+        <section id="network" class="page-view">
+
+            <div class="section-title">
+                <h2>网络实验室</h2>
+                <span class="section-tag">网络故障模拟与恢复</span>
+            </div>
+
+            <!-- 网络实验设置 -->
+            <div class="panel">
+                <h3>网络实验设置</h3>
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="targetClient">目标客户端</label>
+
+                        <select id="targetClient">
+                            <option value="A">客户端 A</option>
+                            <option value="B" selected>客户端 B</option>
+                            <option value="C">客户端 C</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="delayInput">延迟设置（ms）</label>
+
+                        <input type="number" id="delayInput"
+                               value="500" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="disconnectInput">断连时长（秒）</label>
+
+                        <input type="number" id="disconnectInput"
+                               value="10" min="0">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="duplicateSwitch">重复投递</label>
+
+                        <select id="duplicateSwitch">
+                            <option value="false">关闭</option>
+                            <option value="true">开启</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="experiment-actions">
+                    <button class="btn btn-primary" id="startExperimentBtn">
+                        ▶ 开始实验
+                    </button>
+
+                    <button class="btn btn-danger" id="stopExperimentBtn">
+                        ■ 停止实验
+                    </button>
+
+                    <span id="experimentStatus" class="status-label">
+                        尚未开始实验
+                    </span>
+                </div>
+            </div>
+
+            <!-- 实时网络指标 -->
+            <h3 class="subsection-title">实时网络指标</h3>
+
+            <div class="metrics-grid">
+
+                <div class="metric-card">
+                    <span>连接状态</span>
+                    <strong id="connectionStatus">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>RTT</span>
+                    <strong id="rttValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>待发队列</span>
+                    <strong id="pendingValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>重试次数</span>
+                    <strong id="retryValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>去重次数</span>
+                    <strong id="dedupValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>room_version</span>
+                    <strong id="versionValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>恢复耗时</span>
+                    <strong id="recoveryValue">—</strong>
+                </div>
+
+                <div class="metric-card">
+                    <span>同步状态</span>
+                    <strong id="syncStatus">—</strong>
+                </div>
+
+            </div>
+
+            <!-- 网络事件时间线 -->
+            <div class="panel event-panel">
+                <h3>网络事件时间线</h3>
+
+                <div id="eventList" class="event-list">
+                    <p>等待网络实验开始……</p>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             页面三：AI 总结
+        ========================== -->
+        <section id="ai-summary" class="page-view">
+
+            <div class="section-title">
+                <h2>AI 讨论整理</h2>
+                <span class="section-tag">智能总结</span>
+            </div>
+
+            <div class="panel">
+
+                <div class="summary-toolbar">
+                    <h3>✧ AI 讨论摘要</h3>
+
+                    <button class="btn btn-primary" id="generateSummaryBtn">
+                        生成总结
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <h3>AI 接口与模型</h3>
+                    <p class="hint">支持 Chat Completions 与 Responses 协议。保存后可获取模型列表，也可手动填写模型 ID。配置仅保留到本地服务重启。</p>
+                    <div class="form-grid">
+                        <div class="form-group"><label for="aiBaseUrl">API Base URL</label><input id="aiBaseUrl" type="url" placeholder="https://你的服务商地址/v1"></div>
+                        <div class="form-group"><label for="aiApiKey">API Key</label><input id="aiApiKey" type="password" autocomplete="off" placeholder="输入密钥；留空保留当前密钥"></div>
+                        <div class="form-group"><label for="aiModel">模型 ID（可输入或选择）</label><input id="aiModel" list="aiModelList" placeholder="服务商提供的模型名称"><datalist id="aiModelList"></datalist></div>
+                        <div class="form-group"><label for="aiProtocol">API 协议</label><select id="aiProtocol"><option value="chat_completions">Chat Completions</option><option value="responses">Responses</option></select></div>
+                    </div>
+                    <button id="loadAiModelsBtn" class="btn btn-outline">获取模型列表</button>
+                    <button id="saveAiConfigBtn" class="btn btn-outline">保存配置</button>
+                    <button id="testAiBtn" class="btn btn-outline">测试连接（发送简短请求）</button>
+                    <p class="hint">地址、密钥必须来自同一服务商。读取模型列表不代表模型可生成文本；测试连接会消耗少量额度。密钥仅保存在 Python 服务内存。</p>
+                    <p id="aiConfigStatus" class="hint" role="status">正在读取接口配置…</p>
+                </div>
+
+                <p class="summary-description">
+                    <span id="aiRoomInfo"></span> 整理房间内的卡片、评论和投票结果，
+                    自动生成讨论摘要、结论和待办事项。
+                </p>
+
+                <div class="form-group">
+                    <label for="summaryContent">讨论摘要</label>
+
+                    <textarea id="summaryContent" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="conclusionContent">最终结论</label>
+
+                    <textarea id="conclusionContent" rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="todoContent">待办事项</label>
+
+                    <textarea id="todoContent" rows="4"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="riskContent">风险提示</label>
+
+                    <textarea id="riskContent" rows="3"></textarea>
+                </div>
+
+                <div class="summary-actions">
+                    <button class="btn btn-outline" id="editSummaryBtn">
+                        编辑总结
+                    </button>
+
+                    <button class="btn btn-primary" id="saveSummaryBtn">
+                        确认并保存
+                    </button>
+                </div>
+
+                <p id="summaryStatus" class="hint">
+                    请先生成总结。
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             页面四：成果导出
+        ========================== -->
+        <section id="export" class="page-view">
+
+            <div class="section-title">
+                <h2>成果导出</h2>
+                <span class="section-tag">讨论成果管理</span>
+            </div>
+
+            <div class="panel export-panel">
+
+                <div>
+                    <h3>讨论成果报告.md</h3>
+
+                    <p>
+                        包含讨论摘要、最终结论、投票结果、
+                        待办事项和风险提示。
+                    </p>
+
+                    <span class="file-type">Markdown 文件</span>
+                </div>
+
+                <button class="btn btn-primary" id="exportBtn">
+                    ↓ 导出 Markdown
+                </button>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        TeamSync · AI Collaboration & Network Recovery
+        <p>多人协作与网络异常恢复平台</p>
+    </footer>
+
+</div>
+
+
+<!-- =========================
+     页面切换功能
+========================= -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const navItems = document.querySelectorAll(".nav-item");
+    const pages = document.querySelectorAll(".page-view");
+
+    function switchPage(pageId) {
+
+        // 隐藏所有页面
+        pages.forEach(page => {
+            page.classList.remove("active");
+        });
+
+        // 取消所有导航按钮的选中状态
+        navItems.forEach(item => {
+            item.classList.remove("active");
+        });
+
+        // 显示当前页面
+        const targetPage = document.getElementById(pageId);
+
+        if (targetPage) {
+            targetPage.classList.add("active");
+        }
+
+        // 设置当前导航按钮为选中状态
+        const activeNav = document.querySelector(
+            `.nav-item[data-page="${pageId}"]`
+        );
+
+        if (activeNav) {
+            activeNav.classList.add("active");
+        }
+
+        // 切换页面后回到顶部
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+    }
+
+    // 为四个导航按钮绑定点击事件
+    navItems.forEach(item => {
+
+        item.addEventListener("click", function () {
+
+            const pageId = this.dataset.page;
+
+            switchPage(pageId);
+
+        });
+
+    });
+
+    // 默认显示协作房间
+    switchPage("collaboration");
+
+});
+</script>
+
+</body>
+</html>
